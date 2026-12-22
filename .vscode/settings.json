@@ -1,0 +1,36 @@
+{
+  // Keep generated artifacts out of search, watchers, and Go/TS indexing
+  "files.watcherExclude": {
+    "**/web/node_modules/**": true,
+    "**/web/dist/**": true
+  },
+  "search.exclude": {
+    "**/web/node_modules": true,
+    "**/web/dist": true,
+    "out": true
+  },
+
+  // Go
+  "go.toolsEnvVars": {
+    "GOPROXY": "https://proxy.golang.org,direct"
+  },
+  "[go]": {
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+
+  // TypeScript / React under ./web
+  "js/ts.tsdk.path": "web/node_modules/typescript/lib",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+  "[typescript]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features",
+    "editor.formatOnSave": true
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features",
+    "editor.formatOnSave": true
+  },
+  "css.customData": [".vscode/tailwind.json"]
+}

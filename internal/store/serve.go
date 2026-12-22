@@ -5,20 +5,16 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
-
-	httputil "github.com/joaquinrovira/notes/internal/util/http"
 )
 
-func Handler(log *slog.Logger, fs Filesystem, prefix string) http.Handler {
-	NotFound := httputil.Status(http.StatusNotFound, "")
+func Handler(log *slog.Logger, fs Filesystem) http.Handler {
+	NotFound := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNotFound) })
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 		if path == "" || path[0] != '/' {
 			path = "/" + path
 		}
 		path = filepath.Clean(path)
-		path = strings.TrimPrefix(path, prefix)
 
 		if filepath.Base(path) == "index.html" {
 			http.Redirect(w, r, filepath.Dir(path), http.StatusSeeOther)
@@ -43,12 +39,6 @@ func Handler(log *slog.Logger, fs Filesystem, prefix string) http.Handler {
 			return
 		}
 		if info.IsDir() {
-			// Add trailing slashes to paths.
-			if !strings.HasSuffix(r.URL.Path, "/") {
-				http.Redirect(w, r, r.URL.Path+"/", http.StatusSeeOther)
-				return
-			}
-
 			// Directories open index.html by default.
 			path = filepath.Join(path, "index.html")
 		}

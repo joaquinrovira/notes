@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-git/go-billy/v5"
@@ -22,6 +21,7 @@ import (
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	"github.com/go-git/go-git/v5/storage/filesystem"
 	"github.com/go-git/go-git/v5/storage/memory"
+	pkg "github.com/joaquinrovira/notes/internal"
 )
 
 const remote = "origin"
@@ -65,7 +65,8 @@ type options struct {
 	Branch string
 }
 
-func New(ctx context.Context, log *slog.Logger, wg *sync.WaitGroup, uri string, opts ...Option) (billy.Filesystem, error) {
+func New(ctx pkg.Context, uri string, opts ...Option) (billy.Filesystem, error) {
+	log := ctx.Logger
 	o := apply(options{}, opts...)
 	auth := o.Auth
 
@@ -74,8 +75,8 @@ func New(ctx context.Context, log *slog.Logger, wg *sync.WaitGroup, uri string, 
 		return nil, fmt.Errorf("creating temporary directory: %w", err)
 	}
 
-	wg.Go(func() {
-		<-ctx.Done()
+	ctx.WaitGroup.Go(func() {
+		<-ctx.Context.Done()
 		const msg = "cleaning up temporary clone directory"
 		log.Debug(msg, slog.String("path", dir))
 		err := os.RemoveAll(dir)
@@ -86,7 +87,7 @@ func New(ctx context.Context, log *slog.Logger, wg *sync.WaitGroup, uri string, 
 
 	branch := o.Branch
 	if branch == "" {
-		b, err := queryRemoteDefaultBanch(ctx, uri, auth)
+		b, err := queryRemoteDefaultBanch(ctx.Context, uri, auth)
 		if err != nil {
 			return nil, fmt.Errorf("failed to discover default branch: %v", err)
 		}
@@ -133,7 +134,7 @@ func New(ctx context.Context, log *slog.Logger, wg *sync.WaitGroup, uri string, 
 	storer := filesystem.NewStorage(gitfs, cache)
 
 	log.Debug("cloning into directory", slog.String("path", dir))
-	repo, err := git.CloneContext(ctx, storer, fs, copts)
+	repo, err := git.CloneContext(ctx.Context, storer, fs, copts)
 	if err != nil {
 		return nil, fmt.Errorf("cloning remote %s: %w", uri, err)
 	}
@@ -143,7 +144,7 @@ func New(ctx context.Context, log *slog.Logger, wg *sync.WaitGroup, uri string, 
 		return nil, fmt.Errorf("failed to get worktree: %w", err)
 	}
 
-	go updater(ctx, log, auth, repo, worktree, branch)
+	go updater(ctx, auth, repo, worktree, branch)
 
 	return fs, nil
 }
@@ -180,14 +181,13 @@ func queryRemoteDefaultBanch(ctx context.Context, uri string, auth transport.Aut
 }
 
 func updater(
-	ctx context.Context,
-	log *slog.Logger,
+	ctx pkg.Context,
 	auth transport.AuthMethod,
 	r *git.Repository,
 	w *git.Worktree,
 	branch string,
 ) {
-	defer log.Debug("updater exited")
+	defer ctx.Logger.Debug("updater exited")
 	opts := &git.FetchOptions{
 		RemoteName: remote,
 		Depth:      1,
@@ -197,28 +197,27 @@ func updater(
 		},
 	}
 
-	for ctx.Err() == nil {
+	for ctx.Context.Err() == nil {
 		select {
-		case <-ctx.Done():
+		case <-ctx.Context.Done():
 		case <-time.After(15 * time.Second):
 		}
-		err := update(ctx, log, opts, r, w, branch)
+		err := update(ctx, opts, r, w, branch)
 		if err != nil && !errors.Is(err, context.Canceled) {
-			log.Warn("update failure", slog.String("err", err.Error()))
+			ctx.Logger.Warn("update failure", slog.String("err", err.Error()))
 		}
 	}
 }
 
 func update(
-	ctx context.Context,
-	log *slog.Logger,
+	ctx pkg.Context,
 	opts *git.FetchOptions,
 	r *git.Repository,
 	w *git.Worktree,
 	branch string,
 ) error {
-	log.Debug("feching from remote")
-	err := r.FetchContext(ctx, opts)
+	log := ctx.Logger
+	err := r.FetchContext(ctx.Context, opts)
 	if errors.Is(err, git.NoErrAlreadyUpToDate) {
 		return nil
 	}
@@ -226,6 +225,7 @@ func update(
 		return fmt.Errorf("feching from remote: %w", err)
 	}
 
+	log.Debug("feching from remote")
 	target := plumbing.ReferenceName(fmt.Sprintf("refs/remotes/%s/%s", remote, branch))
 	ref, err := r.Reference(target, true)
 	if err != nil {

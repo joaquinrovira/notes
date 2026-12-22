@@ -1,0 +1,7 @@
+Dockerfile
+*.md
+web/node_modules
+web/dist
+.github
+.vscode
+.img

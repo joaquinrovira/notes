@@ -20,16 +20,17 @@ type Filesystem struct {
 	*os.Root
 }
 
+type file struct {
+	*os.File
+	fsutil.Locker
+}
+
 func (fs Filesystem) OpenFile(filename string, flag int, perm os.FileMode) (billy.File, error) {
 	f, err := fs.Root.OpenFile(filename, flag, perm)
 	if err != nil {
 		return nil, err
 	}
 
-	type file struct {
-		*os.File
-		fsutil.Locker
-	}
 	return &file{File: f}, err
 }
 

@@ -6,32 +6,31 @@ import (
 	"strings"
 )
 
-type ServeMuxRouter struct {
-	pattern string
-	mux     *http.ServeMux
+type GroupServeMux struct {
+	ServeMux *http.ServeMux
+	pattern  string
 }
 
-func NewServeMuxRouter(mux *http.ServeMux) ServeMuxRouter {
-	return ServeMuxRouter{mux: mux}
+func NewGroupServeMux(mux *http.ServeMux) GroupServeMux {
+	return GroupServeMux{ServeMux: mux}
 }
 
-func (m ServeMuxRouter) Route(pattern string) ServeMuxRouter {
+func (m GroupServeMux) Route(pattern string) GroupServeMux {
 	m.pattern = joinPatternPath(m.Prefix(), pattern)
 	return m
 }
 
-func (m ServeMuxRouter) Handle(pattern string, handler http.Handler) {
+func (m GroupServeMux) Handle(pattern string, handler http.Handler) {
 	rawPath := pattern
 	prefix := ""
 	if i := strings.LastIndex(pattern, " "); i != -1 {
 		prefix = pattern[:i+1] // e.g. "GET "
 		rawPath = pattern[i+1:]
 	}
-
 	fullPath := joinPatternPath(m.Prefix(), rawPath)
-	m.mux.Handle(prefix+fullPath, handler)
+	m.ServeMux.Handle(prefix+fullPath, http.StripPrefix(m.Prefix(), handler))
 }
-func (m ServeMuxRouter) Prefix() string {
+func (m GroupServeMux) Prefix() string {
 	return joinPatternPath("/", m.pattern)
 }
 

@@ -2,30 +2,34 @@ package config
 
 import (
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
 
 func New() (Config, error) {
-	var c Config
+	var cfg Config
 	dotenv, err := godotenv.Read()
 	if err == nil {
-		c.dotenv = dotenv
+		cfg.dotenv = dotenv
 	} else {
-		c.dotenv = map[string]string{}
+		cfg.dotenv = map[string]string{}
 	}
-	return c, nil
+
+	cfg.Production = strings.ToLower(OrZero(cfg, "ENV")) == "production"
+	return cfg, nil
 }
 
 type Config struct {
-	dotenv map[string]string
+	dotenv     map[string]string
+	Production bool
 }
 
-func (c Config) String(key string) (v string, ok bool) {
+func (cfg Config) String(key string) (v string, ok bool) {
 	if v, ok := os.LookupEnv(key); ok {
 		return v, true
 	}
-	if v, ok := c.dotenv[key]; ok {
+	if v, ok := cfg.dotenv[key]; ok {
 		return v, true
 	}
 	return "", false

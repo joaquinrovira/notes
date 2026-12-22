@@ -1,0 +1,28 @@
+{
+  "name": "inertia-react-skeleton",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:app": "node build.mjs app",
+    "build:ssr": "node build.mjs ssr",
+    "build:css": "bunx --bun @tailwindcss/cli -i styles/app.css -o dist/styles.css --minify",
+    "build": "bun run build:css & node build.mjs && wait"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@inertiajs/react": "^3.0.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.94.0",
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.0"
+  }
+}
