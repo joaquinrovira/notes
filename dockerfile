@@ -13,7 +13,7 @@ COPY web/src ./src
 COPY web/styles ./styles
 RUN bun run build
 
-FROM golang:1.27-bookworm AS builder
+FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
@@ -32,25 +32,11 @@ FROM backplane/upx:latest AS packer
 COPY --from=builder /server /tmp/server
 RUN upx --best --lzma -o /server /tmp/server
 
-FROM debian:bookworm-slim
+FROM gcr.io/distroless/static:nonroot
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends \
-        ca-certificates \
-        libgcc-s1 \
-        passwd \
- && rm -rf /var/lib/apt/lists/* \
- && groupadd nonroot \
- && useradd \
-      --gid nonroot \
-      --no-create-home \
-      --home-dir /nonexistent \
-      --shell /usr/sbin/nologin \
-      nonroot
-
+USER nonroot
 WORKDIR /app
 COPY --from=packer /server /app/server
 
-USER nonroot
 EXPOSE 8080
 CMD ["/app/server"]

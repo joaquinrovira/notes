@@ -7,7 +7,7 @@ import (
 	"github.com/petaki/inertia-go"
 
 	"github.com/joaquinrovira/notes/internal/ui/inertiautil/static"
-	render "github.com/joaquinrovira/notes/internal/ui/render/qngg"
+	render "github.com/joaquinrovira/notes/internal/ui/render/wazero"
 	"github.com/joaquinrovira/notes/web"
 )
 
@@ -53,10 +53,14 @@ const html = `
 var PoolSize uint64 = 10
 
 func Inertia(log *slog.Logger, baseUrl string, mux *http.ServeMux) (*inertia.Inertia, error) {
-	pool, err := render.NewPool(log, PoolSize, web.SSRBundle)
+	pool, err := render.New(log, web.SSRBundle)
 	if err != nil {
 		return nil, err
 	}
+	// pool, err := render.NewPool(log, PoolSize, web.SSRBundle)
+	// if err != nil {
+	// 	return nil, err
+	// }
 
 	const index = "index.html"
 	appVersion := Hash(web.AppBundle)
