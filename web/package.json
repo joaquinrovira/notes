@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:app": "node build.mjs app",
-    "build:ssr": "node build.mjs ssr",
+    "build:app": "bun build.mjs app",
+    "build:ssr": "bun build.mjs ssr",
     "build:css": "bunx --bun @tailwindcss/cli -i styles/app.css -o dist/styles.css --minify",
-    "build": "bun run build:css & node build.mjs && wait"
+    "build": "bun run build:css & bun build.mjs && wait"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
